@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>采集软件周报 2026-11-24</title><meta name="description" content="CDL5 四路功率谱、逐通道本底扣除、分段风速换算与非均匀距离绘图。">
+<style>
+:root{--bg:#edf1f0;--ink:#203337;--muted:#687a7d;--accent:#087783;--soft:#edf6f6;--line:#d3e1e1;--sans:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;--serif:"Noto Serif SC","Source Han Serif SC","SimSun",serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+.toolbar{width:min(1440px,calc(100% - 40px));height:60px;margin:auto;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px}.toolbar a{color:var(--accent)}.toolbar button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:7px 12px;font:inherit;cursor:pointer}
+.slide{width:min(calc(100vw - 40px),calc((100dvh - 88px)*16/9),1920px);margin:0 auto 28px;container-type:inline-size}
+.page{width:100%;height:56.25cqw;padding:2.5cqw 3.35cqw 1.8cqw;background:#fff;display:flex;flex-direction:column;box-shadow:0 4px 24px #2033370b;font-size:1.3cqw}
+.page-content{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);gap:1.8cqw 3cqw}.page-content>header{grid-column:1/-1}.page-content>section{min-width:0;min-height:0;display:flex;flex-direction:column}
+.eyebrow{display:flex;justify-content:space-between;border-top:.2cqw solid var(--accent);padding-top:.7cqw;font-size:.88cqw;letter-spacing:.04em;color:var(--muted)}
+h1{font:700 2.7cqw/1.3 var(--serif);margin:.9cqw 0 .55cqw}h2{font:700 1.8cqw/1.4 var(--serif);margin:0}p{margin:0}.intro{font-size:1.3cqw;color:var(--muted)}
+.section-head{display:flex;align-items:flex-start;flex-direction:column;gap:.45cqw;margin-bottom:.8cqw}.num{font:500 1.1cqw var(--sans);color:var(--accent);margin-right:.8cqw}.status{font-size:1.05cqw;color:var(--accent)}.status.done::before{content:"✓";margin-right:.4cqw;font-weight:700}
+.figure{margin:.5cqw 0 0;flex:1;min-height:0;display:flex;align-items:flex-start}.diagram{display:block;width:100%;height:100%;overflow:visible}.diagram text{font-family:var(--sans);fill:var(--ink)}.diagram .label{font-size:23px;font-weight:600}.diagram .small{font-size:19px;fill:var(--muted)}.diagram .tiny{font-size:17px;fill:var(--muted)}.diagram .accent{fill:var(--accent)}
+.diagram .box{fill:#fff;stroke:var(--line);stroke-width:1.5}.diagram .tint{fill:var(--soft);stroke:#accfd2;stroke-width:1.5}.diagram .past{fill:#f4f6f6;stroke:var(--line);stroke-width:1.5}.diagram .future{fill:#fff;stroke:#91b7bc;stroke-width:1.8;stroke-dasharray:7 5}.diagram .wire{fill:none;stroke:var(--accent);stroke-width:2}.diagram .light-wire{fill:none;stroke:#a7c3c6;stroke-width:1.6}.diagram .dash{stroke-dasharray:6 5}.diagram .cell{fill:#c4e1e2;stroke:#fff;stroke-width:2}
+.result{margin-top:.9cqw;padding:.65cqw .9cqw;background:var(--soft);font-size:1.12cqw;line-height:1.7}.result strong{color:var(--accent)}.divider{border-left:1px solid var(--line);padding-left:2.6cqw}
+.foot{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:.65cqw;margin-top:1.1cqw;font-size:.85cqw;color:var(--muted);flex-shrink:0}
+@media(max-width:650px){.toolbar{font-size:10px;gap:10px}.toolbar button{padding:5px 7px}}
+@page{size:15in 8.4375in;margin:0}
+@media print{html,body{margin:0;padding:0;background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}.toolbar{display:none}.slide{width:15in;margin:0;break-after:page;break-inside:avoid}.slide:last-child{break-after:auto}.page{box-shadow:none}}
+
+.page-content.with-plan{grid-template-rows:auto minmax(0,1fr) auto}
+.with-plan .result{margin-top:.35cqw}
+.plan{grid-column:1/-1;display:grid;grid-template-columns:12cqw 1fr;gap:1.3cqw;align-items:center;padding:.75cqw 1.1cqw;background:var(--soft);border-left:.24cqw solid var(--accent)}
+.plan h2{font-size:1.35cqw}.plan p{font-size:1.12cqw}.plan b{color:var(--accent)}
+.diagram .metric{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.diagram .stroke{stroke:#087783;fill:none;stroke-width:3.5}
+</style></head><body><nav class="toolbar" aria-label="周报工具"><span>采集软件周报 · 16:9 横屏 · 2 页</span><span><a href="weekly-2026-11-17.html">上期周报</a>　<button type="button" onclick="window.print()">打印 / 保存为 PDF</button></span></nav><main><div class="slide"><article class="page" aria-labelledby="s1"><div class="page-content"><header>
+<div class="eyebrow"><span>LiDAR_DataACQ · 本周进展</span><time datetime="2026-11-24">2026-11-18 — 11-24</time></div>
+<h1 id="s1">CDL5 新增 60 m 距离门功率谱</h1><p class="intro">按交付要求启用闲置的第四通道。同一次采集得到 6、15、30、60 m 四路谱，各自取首门作为本底。</p></header>
+<section><div class="section-head"><h2><span class="num">01</span>第四通道用于 60 m 距离门</h2></div><figure class="figure"><svg class="diagram" viewBox="0 0 640 440" role="img" aria-label="四路各采 240 门，60 m 通道覆盖至 14.4 km。混合通道在 3.6 km 拼接。"><text class="small" x="5" y="28" text-anchor="start">距离门宽</text>
+<text class="small" x="202" y="28" text-anchor="start">各通道的采集距离</text>
+<text class="label" x="5" y="74" text-anchor="start">6 m</text>
+<path class="light-wire" d="M123 63H523"/>
+<rect x="123" y="50" width="40" height="26" rx="3" fill="#9cc9cc"/>
+<text class="metric" x="626" y="72" text-anchor="end">1.44 km</text>
+<text class="label" x="5" y="132" text-anchor="start">15 m</text>
+<path class="light-wire" d="M123 121H523"/>
+<rect x="123" y="108" width="100" height="26" rx="3" fill="#9cc9cc"/>
+<text class="metric" x="626" y="130" text-anchor="end">3.6 km</text>
+<text class="label" x="5" y="190" text-anchor="start">30 m</text>
+<path class="light-wire" d="M123 179H523"/>
+<rect x="123" y="166" width="200" height="26" rx="3" fill="#9cc9cc"/>
+<text class="metric" x="626" y="188" text-anchor="end">7.2 km</text>
+<text class="label accent" x="5" y="248" text-anchor="start">60 m</text>
+<path class="light-wire" d="M123 237H523"/>
+<rect x="123" y="224" width="400" height="26" rx="3" fill="#087783"/>
+<text class="metric" x="626" y="246" text-anchor="end">14.4 km</text>
+<path class="light-wire" d="M3 297H635"/>
+<text class="label" x="4" y="337" text-anchor="start">界面中的「15 m」混合通道</text>
+<text class="small" x="4" y="377" text-anchor="start">近段 0–3.6 km</text>
+<text class="small" x="310" y="377" text-anchor="start">远段 3.6–14.4 km</text>
+<text class="label accent" x="4" y="413" text-anchor="start">15 m 门宽 · 240 门</text>
+<text class="label accent" x="310" y="413" text-anchor="start">60 m 门宽 · 180 门</text></svg></figure><p class="result">近处保留 <strong>15 m</strong> 分辨率，远处用 <strong>60 m</strong> 谱延伸覆盖。</p></section><section class="divider"><div class="section-head"><h2><span class="num">02</span>四路分别用自己的首门扣本底</h2></div><figure class="figure"><svg class="diagram" viewBox="0 0 640 440" role="img" aria-label="示例：原谱十二、十八、十，减去本通道首门三、五、四，得到九、十三、六。"><text class="small" x="5" y="28" text-anchor="start">同一通道内，逐个频点相减</text>
+<text class="tiny" x="4" y="89" text-anchor="start">示意值</text>
+<text class="small" x="375" y="89" text-anchor="middle">频点 1</text>
+<text class="small" x="478" y="89" text-anchor="middle">频点 2</text>
+<text class="small" x="580" y="89" text-anchor="middle">频点 3</text>
+<rect class="past" x="1" y="108" width="633" height="60" rx="5"/>
+<text class="label" x="18" y="146" text-anchor="start">某距离门的原谱</text>
+<text class="metric" x="375" y="146" text-anchor="middle">12</text>
+<text class="metric" x="478" y="146" text-anchor="middle">18</text>
+<text class="metric" x="580" y="146" text-anchor="middle">10</text>
+<rect class="past" x="1" y="185" width="633" height="60" rx="5"/>
+<text class="label" x="18" y="223" text-anchor="start">本通道首门的谱</text>
+<text class="metric" x="375" y="223" text-anchor="middle">3</text>
+<text class="metric" x="478" y="223" text-anchor="middle">5</text>
+<text class="metric" x="580" y="223" text-anchor="middle">4</text>
+<rect class="tint" x="1" y="279" width="633" height="60" rx="5"/>
+<text class="label accent" x="18" y="317" text-anchor="start">扣除后的谱</text>
+<text class="metric" x="375" y="317" text-anchor="middle">9</text>
+<text class="metric" x="478" y="317" text-anchor="middle">13</text>
+<text class="metric" x="580" y="317" text-anchor="middle">6</text>
+<path class="light-wire" d="M8 261H626"/>
+<text class="label" x="3" y="388" text-anchor="start">混合通道先分别扣本底，再拼接。</text>
+<text class="small" x="3" y="421" text-anchor="start">15 m 段用 15 m 首门，60 m 段用 60 m 首门。</text></svg></figure><p class="result">绘图与风速拟合用<strong>扣除后的谱</strong>，采集文件保留原谱。</p></section></div><footer class="foot"><span>激光测风雷达采集软件 · 本周进展</span><span>01 / 02</span></footer></article></div><div class="slide"><article class="page" aria-labelledby="s2"><div class="page-content with-plan"><header>
+<div class="eyebrow"><span>LiDAR_DataACQ · 本周进展</span><time datetime="2026-11-24">2026-11-18 — 11-24</time></div>
+<h1 id="s2">风速按频段换算，图表按实际距离展开</h1><p class="intro">用谱峰频率查对应风速，用每个距离门的实际位置绘制功率谱、径向风和风廓线。</p></header>
+<section><div class="section-head"><h2><span class="num">03</span>按频段换算径向风速</h2></div><figure class="figure"><svg class="diagram" viewBox="0 0 640 310" role="img" aria-label="零至二百兆赫按 (f−80)/1.29 计算，超过二百至二百五十兆赫按 (f−330)/1.29 计算。"><text class="small" x="8" y="24" text-anchor="start">径向风速（m/s）</text>
+<path class="light-wire" d="M76 44V250M76 152H598"/>
+<path class="light-wire dash" d="M476 48V245"/>
+<text class="tiny" x="61" y="228" text-anchor="end">-80</text>
+<path class="light-wire" d="M71 222.4H76"/>
+<text class="tiny" x="61" y="158" text-anchor="end">0</text>
+<path class="light-wire" d="M71 152.0H76"/>
+<text class="tiny" x="61" y="88" text-anchor="end">80</text>
+<path class="light-wire" d="M71 81.6H76"/>
+<text class="tiny" x="76" y="273" text-anchor="middle">0</text>
+<path class="light-wire" d="M76 248v5"/>
+<text class="tiny" x="236" y="273" text-anchor="middle">80</text>
+<path class="light-wire" d="M236 248v5"/>
+<text class="tiny" x="476" y="273" text-anchor="middle">200</text>
+<path class="light-wire" d="M476 248v5"/>
+<text class="tiny" x="576" y="273" text-anchor="middle">250</text>
+<path class="light-wire" d="M576 248v5"/>
+<path class="light-wire" d="M76 248H576"/>
+<text class="tiny" x="629" y="301" text-anchor="end">频率（MHz）</text>
+<path class="stroke" d="M76 206.57L476 70.14"/>
+<path class="stroke" d="M476 240.68L576 206.57"/>
+<circle cx="236" cy="152.00" r="5" fill="#087783" stroke="#087783" stroke-width="2"/>
+<circle cx="476" cy="70.14" r="5" fill="#087783" stroke="#087783" stroke-width="2"/>
+<circle cx="476" cy="240.68" r="5" fill="white" stroke="#087783" stroke-width="2"/>
+<circle cx="528" cy="222.95" r="5" fill="#087783" stroke="#087783" stroke-width="2"/>
+<text class="small" x="253" y="190" text-anchor="middle">80 MHz · 零风速</text>
+<text class="tiny" x="460" y="65" text-anchor="end">200 MHz</text></svg></figure><p class="result"><strong>184 MHz</strong> 对应 +80.62 m/s，<strong>226 MHz</strong> 对应 −80.62 m/s。</p></section><section class="divider"><div class="section-head"><h2><span class="num">04</span>按实际门距绘图</h2></div><figure class="figure"><svg class="diagram" viewBox="0 0 640 310" role="img" aria-label="功率谱相邻的 60 米门宽度是 15 米门的四倍。图上 3120 米对应采集距离 3600 米。"><text class="small" x="4" y="26" text-anchor="start">混合通道 · 拼接处局部放大</text>
+<text class="label accent" x="115" y="87" text-anchor="middle">15 m / 门</text>
+<text class="label accent" x="407" y="87" text-anchor="middle">60 m / 门</text>
+<rect x="29" y="110" width="46" height="54" fill="#a6d3d5" stroke="white" stroke-width="2"/>
+<rect x="75" y="110" width="46" height="54" fill="#a6d3d5" stroke="white" stroke-width="2"/>
+<rect x="121" y="110" width="46" height="54" fill="#a6d3d5" stroke="white" stroke-width="2"/>
+<rect x="167" y="110" width="46" height="54" fill="#a6d3d5" stroke="white" stroke-width="2"/>
+<rect x="213" y="110" width="184" height="54" fill="#e0eeee" stroke="white" stroke-width="2"/>
+<rect x="397" y="110" width="184" height="54" fill="#e0eeee" stroke="white" stroke-width="2"/>
+<path class="wire" d="M213 96V180"/>
+<path class="light-wire" d="M29 179H581"/>
+<path class="light-wire" d="M29 179v6"/>
+<text class="tiny" x="29" y="211" text-anchor="middle">3 060</text>
+<path class="light-wire" d="M213 179v6"/>
+<text class="tiny" x="213" y="211" text-anchor="middle">3 120</text>
+<path class="light-wire" d="M397 179v6"/>
+<text class="tiny" x="397" y="211" text-anchor="middle">3 180</text>
+<path class="light-wire" d="M581 179v6"/>
+<text class="tiny" x="581" y="211" text-anchor="middle">3 240</text>
+<text class="tiny" x="630" y="242" text-anchor="end">图上距离（m）</text>
+<text class="small" x="4" y="285" text-anchor="start">以 480 m 镜面门为零点，3 600 m 拼接处显示为 3 120 m。</text></svg></figure><p class="result">功率谱按门宽铺开，径向风、CNR 按距离定位，风廓线按各门的<strong>实际高度</strong>绘制。</p></section><aside class="plan"><h2>正在整理</h2><p>把通道门宽、本底选取和风速换算整理为<b>可配置的规则</b>，让后续同类交付通过修改配置完成。同时延续设备层和保存接口的代码审查。</p></aside></div><footer class="foot"><span>激光测风雷达采集软件 · 本周进展</span><span>02 / 02</span></footer></article></div></main></body></html>
